@@ -1,0 +1,499 @@
+/* ==========================================================
+   ReBook — warm, modern secondhand-book marketplace
+   Covers: App layout, BookList, BookCard, BookDetails,
+           CreateBook form, responsive states.
+   Import this file once in App.jsx: import './App.css';
+   ========================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+
+:root {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #23352c;
+  background: #faf8f3;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+
+  --bg: #faf8f3;
+  --paper: #ffffff;
+  --ink: #23352c;
+  --muted: #68756d;
+  --forest: #244b3a;
+  --forest-dark: #183729;
+  --accent: #d3a166;
+  --border: #e6e8df;
+  --soft: #f2f5ed;
+  --danger: #a53d37;
+  --shadow: 0 12px 32px rgba(25, 49, 36, 0.07);
+  --radius: 18px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  background: var(--bg);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: var(--forest);
+  text-decoration: none;
+}
+
+a:hover {
+  color: #356c4c;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(211, 161, 102, 0.6);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  margin-top: 0;
+  line-height: 1.2;
+}
+
+h1,
+h2 {
+  letter-spacing: -0.025em;
+}
+
+h1 {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+p {
+  line-height: 1.65;
+}
+
+/* ---------- Global app structure ---------- */
+.app-container {
+  min-height: 100vh;
+}
+
+.app-container>header {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(48px, 7vw, 86px) 24px;
+  text-align: center;
+  color: #fffdf8;
+  background: linear-gradient(135deg, #214936 0%, #173628 72%, #102b20 100%);
+}
+
+.app-container>header::before,
+.app-container>header::after {
+  content: '';
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.app-container>header::before {
+  width: 330px;
+  height: 330px;
+  top: -225px;
+  right: -50px;
+}
+
+.app-container>header::after {
+  width: 250px;
+  height: 250px;
+  bottom: -190px;
+  left: -75px;
+}
+
+.app-container>header h1 {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 12px;
+  font-size: clamp(2rem, 5vw, 3.65rem);
+  font-weight: 700;
+}
+
+.app-container>header p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: #dce9dd;
+  font-size: clamp(0.95rem, 2.1vw, 1.13rem);
+}
+
+.app-container>main {
+  width: min(1150px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 42px 0 76px;
+}
+
+.app-container>main h1 {
+  margin-bottom: 25px;
+  font-size: clamp(1.65rem, 3.1vw, 2.3rem);
+  color: var(--forest-dark);
+}
+
+/* ---------- Book list + cards ---------- */
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+
+.book-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 22px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.book-card:hover {
+  transform: translateY(-4px);
+  border-color: #cadbca;
+  box-shadow: 0 18px 40px rgba(25, 49, 36, 0.12);
+}
+
+.book-card h2 {
+  margin: 6px 0 5px;
+  color: var(--forest-dark);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.book-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
+.book-card img,
+.book-card .book-cover,
+.book-card .book-image {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #edf0e8;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+.book-card a {
+  font-weight: 700;
+}
+
+.book-card a:hover {
+  text-decoration: underline;
+}
+
+/* Add these classes to a status label if you want colored availability. */
+.availability,
+.availability-badge,
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #e4f3e9;
+  color: #216442;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.availability.sold,
+.availability-badge.sold,
+.status-badge.sold {
+  background: #fbe9e6;
+  color: #9a4036;
+}
+
+/* ---------- Common navigation and action links ---------- */
+.back-link {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 22px;
+  color: var(--forest);
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.btn,
+.primary-btn,
+.submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 11px 20px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--forest);
+  color: #fff;
+  font-size: 0.96rem;
+  font-weight: 700;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.btn:hover,
+.primary-btn:hover,
+.submit-btn:hover {
+  background: var(--forest-dark);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.btn:disabled,
+.primary-btn:disabled,
+.submit-btn:disabled {
+  transform: none;
+}
+
+/* ---------- Book details ----------
+   These styles activate when the BookDetails page uses one of
+   the following class names on its outer container/card.
+   Your exact BookDetails markup wasn't provided, so adjust
+   the selectors to match its class names if needed.
+   --------------------------------------------------------- */
+.book-details,
+.book-detail,
+.details-container {
+  max-width: 950px;
+  margin: 0 auto;
+}
+
+.book-details-card,
+.book-detail-card,
+.details-card {
+  padding: clamp(24px, 4.5vw, 46px);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.book-details h1,
+.book-detail h1,
+.details-container h1 {
+  margin: 16px 0 8px;
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.book-details h2,
+.book-detail h2,
+.details-container h2 {
+  color: var(--forest-dark);
+}
+
+.book-details p,
+.book-detail p,
+.details-container p {
+  color: var(--muted);
+}
+
+.book-details .book-price,
+.book-detail .book-price,
+.details-container .book-price {
+  color: var(--forest);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.book-details img,
+.book-detail img,
+.details-container img {
+  max-height: 440px;
+  object-fit: contain;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.book-description {
+  margin-top: 25px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- CreateBook form ---------- */
+.form-container {
+  max-width: 750px;
+  margin: 0 auto;
+}
+
+.form-card {
+  padding: clamp(22px, 4.5vw, 42px);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.form-card h2 {
+  margin-bottom: 28px;
+  color: var(--forest-dark);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(1.6rem, 3.2vw, 2.1rem);
+}
+
+.form-card form {
+  display: grid;
+  gap: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  color: #30463a;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.form-group input:not([type='checkbox']),
+.form-group textarea,
+.form-group select {
+  width: 100%;
+  min-height: 47px;
+  padding: 12px 14px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid #d9ded6;
+  border-radius: 10px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.form-group textarea {
+  min-height: 125px;
+  resize: vertical;
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: #9ba79e;
+}
+
+.form-group input:not([type='checkbox']):focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: #47765b;
+  box-shadow: 0 0 0 3px rgba(63, 112, 78, 0.13);
+}
+
+.checkbox-group {
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+}
+
+.checkbox-group input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--forest);
+}
+
+.checkbox-group label {
+  cursor: pointer;
+}
+
+.form-card .submit-btn {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.error-msg {
+  margin: 0 0 16px;
+  padding: 13px 16px;
+  border: 1px solid #efc4c0;
+  border-radius: 10px;
+  background: #fff0ee;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 640px) {
+  .app-container>header {
+    padding: 43px 18px;
+  }
+
+  .app-container>main {
+    width: min(100% - 28px, 1150px);
+    padding: 28px 0 55px;
+  }
+
+  .book-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .book-card {
+    padding: 18px;
+  }
+
+  .form-card {
+    padding: 22px 18px;
+    border-radius: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
