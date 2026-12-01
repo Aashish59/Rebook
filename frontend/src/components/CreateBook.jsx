@@ -132,11 +132,11 @@ function CreateBook() {
           <input
             id="image_URL"
             name="image_URL"
-            type="text"
+            type="url"
             required
             value={formData.image_URL}
             onChange={handleChange}
-            placeholder="Enter image URL or text"
+            placeholder="Enter image URL"
           />
         </div>
 
@@ -161,13 +161,13 @@ function CreateBook() {
 
         <div className="form-group checkbox-group">
           <input
-            id="isAvailable"
-            name="isAvailable"
+            id="is_available"
+            name="is_available"
             type="checkbox"
             checked={formData.is_available}
             onChange={handleChange}
           />
-          <label htmlFor="isAvailable">Available for sale</label>
+          <label htmlFor="is_Available">Available for sale</label>
         </div>
 
         <button type="submit" className="submit-btn" disabled={submitting}>

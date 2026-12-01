@@ -8,6 +8,9 @@ function BookCard({ book }) {
       <p>Price:{book.price}</p>
       <p>Conditon:{book.condition}</p>
       <p>Availability:{book.is_available ? "Available" : "Sold"}</p>
+      <Link to={`/book/${book.id}/`} className="edit-btn">
+        View full information
+      </Link>
 
     </div>
   )
