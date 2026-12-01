@@ -22,7 +22,7 @@ def get_session_id(session_id:Optional[str] = Cookie(None)):
 
 @router.post("/create",response_model=BookOut)
 def create_book(book_data:CreateBook,db:Session=Depends(get_db)):
-  new_book = Book(**book_data.model_dump())
+  new_book = Book(**book_data.model_dump(mode="json"))
   db.add(new_book)
   db.commit()
   db.refresh(new_book) # Reloads the object with the newly generated DB ID
@@ -58,7 +58,7 @@ def patch_book(book_id:int,book_data:UpdateBook,db:Session=Depends(get_db)):
   if not book:
     raise HTTPException(status_code=404, detail="Book not found")
 
-  update_data=book_data.model_dump(exclude_unset=True, exclude_none=True)
+  update_data=book_data.model_dump(mode="json",exclude_unset=True)
 
   for key,value in update_data.items():
     setattr(book,key,value)

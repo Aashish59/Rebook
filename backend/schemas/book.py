@@ -1,5 +1,5 @@
 from typing import Optional, Literal
-from pydantic import BaseModel,Field,field_validator,ConfigDict
+from pydantic import BaseModel,Field,field_validator,ConfigDict,HttpUrl
 
 
 class CreateBook(BaseModel):
@@ -15,7 +15,7 @@ class CreateBook(BaseModel):
         "Like New", "Good", "Fair", "Worn"
     ]
     description: Optional[str] = None
-    image_URL: Optional[str] = None
+    image_URL: HttpUrl | None = None
     is_available: bool = True
    
        
@@ -40,7 +40,7 @@ class UpdateBook(BaseModel):
         Literal["Like New", "Good", "Fair", "Worn"]
     ] = None
     description: Optional[str] = None
-    image_URL: Optional[str] = None
+    image_URL: HttpUrl | None = None
     is_available: Optional[bool] = None
 
   

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { Link } from "react-router-dom";
 import axios from "axios"
 import { API_BASE_URL } from "../util";
 import BookCard from "./BookCard";
@@ -30,7 +31,14 @@ function Booklist() {
 
   return (
     <div>
-      <h1>Available books</h1>
+      <div className="book-list-header">
+        <h1>Available Books</h1>
+
+        <Link to="/books/create" className="create-book-btn">
+          + List Your Book
+        </Link>
+      </div>
+
 
       {books.length === 0 ? (
         <p>No books available</p>
@@ -40,6 +48,7 @@ function Booklist() {
             <BookCard key={book.id} book={book} />
           )
           )}
+
         </div>
 
       )}
