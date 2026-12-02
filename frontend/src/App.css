@@ -688,3 +688,217 @@ button:focus-visible {
   background: #edc785;
   transform: translateY(-2px);
 }
+
+
+/* ==================================
+   REBOOK SEARCH & FILTER BAR
+================================== */
+
+.filterbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+
+  padding: 22px;
+  margin-bottom: 32px;
+
+  background: #ffffff;
+  border: 1px solid #e5e9e1;
+  border-radius: 16px;
+
+  box-shadow: 0 8px 25px rgba(23, 63, 53, 0.05);
+}
+
+/* SEARCH INPUT */
+
+.search-input {
+  flex: 2 1 260px;
+  min-width: 0;
+  height: 48px;
+
+  padding: 0 18px;
+
+  color: #253a32;
+  background: #fbfcf9;
+  border: 1px solid #dce3da;
+  border-radius: 10px;
+
+  font-size: 0.95rem;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.search-input::placeholder {
+  color: #94a399;
+}
+
+.search-input:focus {
+  background: #ffffff;
+  border-color: #40836b;
+  box-shadow: 0 0 0 4px rgba(64, 131, 107, 0.12);
+}
+
+/* CONDITION DROPDOWN */
+
+.filter-select {
+  flex: 1 1 145px;
+  min-width: 0;
+  height: 48px;
+
+  padding: 0 14px;
+
+  color: #253a32;
+  background: #fbfcf9;
+  border: 1px solid #dce3da;
+  border-radius: 10px;
+
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.filter-select:focus {
+  border-color: #40836b;
+  box-shadow: 0 0 0 4px rgba(64, 131, 107, 0.12);
+}
+
+/* MAX PRICE INPUT */
+
+.filter-price {
+  flex: 1 1 155px;
+  min-width: 0;
+  height: 48px;
+
+  padding: 0 15px;
+
+  color: #253a32;
+  background: #fbfcf9;
+  border: 1px solid #dce3da;
+  border-radius: 10px;
+
+  font-size: 0.95rem;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.filter-price::placeholder {
+  color: #94a399;
+}
+
+.filter-price:focus {
+  background: #ffffff;
+  border-color: #40836b;
+  box-shadow: 0 0 0 4px rgba(64, 131, 107, 0.12);
+}
+
+/* AVAILABLE ONLY CHECKBOX */
+
+.filter-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  min-height: 48px;
+  padding: 0 12px;
+
+  color: #354d40;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  cursor: pointer;
+}
+
+.filter-checkbox input {
+  width: 18px;
+  height: 18px;
+  accent-color: #235d4c;
+  cursor: pointer;
+}
+
+/* RESET BUTTON */
+
+.reset-btn {
+  min-height: 48px;
+  padding: 0 22px;
+
+  color: #235d4c;
+  background: #edf4ed;
+  border: 1px solid #cbded0;
+  border-radius: 10px;
+
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.reset-btn:hover {
+  background: #235d4c;
+  color: #ffffff;
+  border-color: #235d4c;
+  transform: translateY(-2px);
+
+  box-shadow: 0 6px 15px rgba(23, 63, 53, 0.12);
+}
+
+.reset-btn:active {
+  transform: translateY(0);
+}
+
+/* ACCESSIBILITY */
+
+.filterbar :focus-visible {
+  outline: 2px solid #d8ad67;
+  outline-offset: 3px;
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 768px) {
+  .filterbar {
+    padding: 18px;
+    gap: 12px;
+  }
+
+  .search-input {
+    flex-basis: 100%;
+  }
+
+  .filter-select,
+  .filter-price {
+    flex: 1 1 140px;
+  }
+
+  .filter-checkbox {
+    flex: 1 1 140px;
+  }
+
+  .reset-btn {
+    flex: 1 1 140px;
+  }
+}
+
+@media (max-width: 480px) {
+  .filterbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-input,
+  .filter-select,
+  .filter-price,
+  .reset-btn {
+    width: 100%;
+    flex: none;
+  }
+
+  .filter-checkbox {
+    flex: none;
+    min-height: 40px;
+    padding-left: 4px;
+  }
+}
