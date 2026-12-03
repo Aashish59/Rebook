@@ -1,5 +1,5 @@
 from typing import Optional, Literal
-from pydantic import BaseModel,Field,field_validator,ConfigDict,HttpUrl
+from pydantic import BaseModel,Field,field_validator,ConfigDict,HttpUrl,EmailStr
 
 
 class CreateBook(BaseModel):
@@ -17,13 +17,12 @@ class CreateBook(BaseModel):
     description: Optional[str] = None
     image_URL: HttpUrl | None = None
     is_available: bool = True
-   
-       
-  
 
 
 class BookOut(CreateBook):
   id:int
+  seller_id:int
+  buyer_id:Optional[int]= None
 
 
 
