@@ -1,10 +1,10 @@
 from sqlalchemy import Column,Integer, String,JSON,Boolean,Text, ForeignKey
-from sqlalchey.orm import relationship
+from sqlalchemy.orm import relationship
 
 from db.database import Base
 
 class User(Base):
-  __tablename__="Users"
+  __tablename__="users"
   id = Column(Integer, primary_key=True, index=True, nullable=False)
   user_name = Column(String, unique=True, index=True, nullable=False)
   email = Column(String, unique=True, index=True, nullable=False)

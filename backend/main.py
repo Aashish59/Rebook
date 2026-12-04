@@ -24,7 +24,7 @@ app.add_middleware(
 )
 
 app.include_router(book.router,prefix=settings.API_PREFIX)
-
+app.include_router(book.auth_router,prefix=settings.API_PREFIX)
 
 # To run it from this python file
 if __name__ == "__main__":
