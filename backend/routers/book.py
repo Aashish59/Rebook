@@ -2,31 +2,97 @@ import uuid
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Cookie, Response
 from sqlalchemy.orm import Session
-
-
 from db.database import SessionLocal,get_db
-from models.book import Book
+from auth import hash_password,verify_password,create_access_token, get_current_user
+from models.book import Book,User
 from schemas.book import (
-  CreateBook, UpdateBook, BookOut
-)
+    CreateBook, UpdateBook, BookOut
+  )
+from schemas.user import (
+    Token, UserOut, CreateUser
+  )
 
 router= APIRouter(
-  prefix="/books",
-  tags=["books"]
+    prefix="/books",
+    tags=["books"]
+)
+auth_router = APIRouter(
+    prefix="/auth", 
+    tags=["auth"]
 )
 
 def get_session_id(session_id:Optional[str] = Cookie(None)):
-  if not session_id:
-    session_id = str(uuid.uuid4())
-  return session_id
+    if not session_id:
+      session_id = str(uuid.uuid4())
+    return session_id
+
+@auth_router.post("/register",response_model=UserOut)
+def register(user: CreateUser,db:Session= Depends(get_db)):
+  existing= db.query(User).filter(User.email== user.email).first()
+  if existing:
+    raise HTTPException(status_code=400, detail="Email already resgisterd")
+  new_user= User(
+  user_name=user.user_name,
+  email=user.email,
+  hashed_password= hash_password(user.password)
+)
+  db.add(new_user)
+  db.commit()
+  db.refresh(new_user)
+  return new_user
+
+@auth_router.post("/login",response_model=Token)
+def login(credentials: dict,db:Session= Depends(get_db)):
+  user= db.query(User).filter(User.email==credentials.get("email")).first()
+  if not user or not verify_password(credentials.get("password",""),user.hashed_password): # compares the plain password typed in React (credentials.get("password", "")) against the scrambled user.hashed_password saved in your database.
+    raise HTTPException(status_code=400, detail="Email already resgisterd")
+  token=create_access_token({"sub":str(user.id)})
+  return{"access_token":token,"token_type": "bearer","user":user}
+
+
+
+
+
 
 @router.post("/create",response_model=BookOut)
-def create_book(book_data:CreateBook,db:Session=Depends(get_db)):
-  new_book = Book(**book_data.model_dump(mode="json"))
+def create_book(
+    book_data:CreateBook,
+    db:Session=Depends(get_db),
+    current_user:User= Depends(get_current_user)
+):
+  book_data=book_data.model_dump(mode="json")
+  new_book = Book(**book_data, seller_id=current_user.id)
   db.add(new_book)
   db.commit()
   db.refresh(new_book) # Reloads the object with the newly generated DB ID
   return new_book
+
+@router.post("/{book_id}/buy",response_model=BookOut)
+def buy_book(
+  book_id:int,
+  db:Session=Depends(get_db),
+  current_user:User=Depends(get_current_user)
+
+):
+  book= db.query(Book).filter(Book.id==book_id).first()
+  if not book:
+    raise HTTPException(status_code=404, detail="Book not found")
+    
+  if not book.is_available:
+    raise HTTPException(status_code=400, detail="Book is already sold")
+      
+  if book.seller_id==current_user.id:
+    raise HTTPException(status_code=400, detail="You cannot buy your own book")
+  book.is_available=False
+  book.buyer_id= current_user.id
+  db.commit()
+  db.refresh(book)
+  return book
+        
+
+
+
+
 
 @router.get("/{book_id}",response_model=BookOut)
 def read_book(book_id:int,db:Session=Depends(get_db)):
@@ -69,4 +135,5 @@ def patch_book(book_id:int,book_data:UpdateBook,db:Session=Depends(get_db)):
   return book
 
 
-  
+
+    

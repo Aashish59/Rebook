@@ -1,9 +1,9 @@
 from typing import Optional
-from pydantic import BaseModel,Field,ConfigDict
+from pydantic import BaseModel,Field,ConfigDict,EmailStr
 
 class CreateUser(BaseModel):# Incoming JSON from React (No from_attributes needed(ConfigDict))
   user_name: str = Field(min_length=1)
-  email: Emailstr
+  email: EmailStr
   password:  str = Field(min_length=1)
 
 class UserOut(BaseModel):
@@ -13,9 +13,11 @@ class UserOut(BaseModel):
   )
   id:int
   user_name: str 
-  email: Emailstr
+  email: EmailStr
  
 class Token(BaseModel):
     access_token: str
     token_type: str
     user: UserOut
+
+
