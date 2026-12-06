@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react"
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios"
 import { API_BASE_URL } from "../util";
 import BookCard from "./BookCard";
+import { useAuth } from "../context/AuthContext";
 
 function Booklist() {
+  const navigate = useNavigate()
+  const { user } = useAuth()
   const [books, setBooks] = useState([]);/*UseState:to store our information that we are gonna get tfrom the backend*/
   const [loading, setLoading] = useState(true);/* When the page first opens, books is an empty array [] until the backend replies. Adding a loading state prevents the user from seeing a blank list while waiting:*/
   const [searchQuery, setSearchquery] = useState("");
@@ -14,6 +17,13 @@ function Booklist() {
   const [onlyAvailable, setOnlyAvailable] = useState(false)
 
 
+  function handleListBookClick() {
+    if (!user) {
+      navigate("/login")
+    } else {
+      navigate("/books/create")
+    }
+  }
 
 
   useEffect(() => {
@@ -74,10 +84,14 @@ function Booklist() {
         <h1>Available Books</h1>
 
 
-
-        <Link to="/books/create" className="create-book-btn">
+        <button
+          type="button"
+          onClick={handleListBookClick}
+          className="create-book-btn"
+        >
           + List Your Book
-        </Link>
+        </button>
+
       </div>
       <div className="filterbar">
         <input

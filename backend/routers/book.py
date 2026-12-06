@@ -45,7 +45,7 @@ def register(user: CreateUser,db:Session= Depends(get_db)):
 def login(credentials: dict,db:Session= Depends(get_db)):
   user= db.query(User).filter(User.email==credentials.get("email")).first()
   if not user or not verify_password(credentials.get("password",""),user.hashed_password): # compares the plain password typed in React (credentials.get("password", "")) against the scrambled user.hashed_password saved in your database.
-    raise HTTPException(status_code=400, detail="Email already resgisterd")
+    raise HTTPException(status_code=400, detail="Invalid email or password")
   token=create_access_token({"sub":str(user.id)})
   return{"access_token":token,"token_type": "bearer","user":user}
 
@@ -89,11 +89,6 @@ def buy_book(
   db.refresh(book)
   return book
         
-
-
-
-
-
 @router.get("/{book_id}",response_model=BookOut)
 def read_book(book_id:int,db:Session=Depends(get_db)):
   book=db.query(Book).filter(Book.id==book_id).first()
@@ -109,21 +104,35 @@ def get_all_books(db:Session=Depends(get_db)):
 
 
 @router.delete("/{book_id}",status_code=204)
-def Delete_book(book_id:int,db:Session=Depends(get_db)):
+def Delete_book(
+  book_id:int,
+  db:Session=Depends(get_db),
+  current_user:User=Depends(get_current_user)
+  
+  ):
   book=db.query(Book).filter(Book.id==book_id).first()
   if not book:
     raise HTTPException(status_code=404, detail="Book not found")
+  if book.seller_id!=current_user.id:
+    raise HTTPException(status_code=400, detail="You can only delete your own book")
   db.delete(book)
   db.commit()
   return None
 
 @router.patch("/{book_id}", response_model=BookOut)
-def patch_book(book_id:int,book_data:UpdateBook,db:Session=Depends(get_db)):
+def patch_book(
+  book_id:int,book_data:UpdateBook,
+  db:Session=Depends(get_db),
+  current_user:User= Depends(get_current_user)):
+
   book=db.query(Book).filter(Book.id==book_id).first()
 
   if not book:
     raise HTTPException(status_code=404, detail="Book not found")
 
+  if book.seller_id!=current_user.id:
+    raise HTTPException(status_code=400, detail="You can only update your own book")
+  
   update_data=book_data.model_dump(mode="json",exclude_unset=True)
 
   for key,value in update_data.items():

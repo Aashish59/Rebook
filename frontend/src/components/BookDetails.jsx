@@ -2,13 +2,16 @@ import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../util";
+import { useAuth } from "../context/AuthContext";
 
 function BookDetail() {
   const { id } = useParams(); // Grabs the dynamic ":id" from /books/:id
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const { user } = useAuth()
   const navigate = useNavigate()
+  const [buying, setbuying] = useState(false)
 
   useEffect(() => {
     async function fetchBookDetail() {
@@ -27,6 +30,30 @@ function BookDetail() {
     fetchBookDetail();
   }, [id]);
 
+  async function handleBuy() {
+    if (!user) {
+      navigate("/login")
+      return
+    }
+
+    const confirmed = window.confirm(`Confirm the purchase of {book.title} for NPR{book.price}`)
+    if (!confirmed) return;
+
+    setbuying(true);
+
+    try {
+      const response = await axios.post(`${API_BASE_URL}/books/${id}/buy`)
+      navigate("/books")
+      alert("Book purchased successfully")
+    } catch (err) {
+      console.error("Failed to buy book:", err)
+      const message = err.response?.data?.detail || "Could not complete purchase";
+      alert(message)
+    } finally {
+      setbuying(false)
+    }
+
+  }
   async function handleDelete() {
     const confirmed = window.confirm(
       "Are you sure you want to delete this book?"
@@ -48,6 +75,7 @@ function BookDetail() {
   if (error) return <p>{error}</p>;
   if (!book) return <p>Book not found.</p>;
 
+  const isOwner = user && user.id === book.seller_id;
   const is_available = book.is_available ?? true;
 
   return (
@@ -82,24 +110,37 @@ function BookDetail() {
           </div>
 
         )}
+        {isOwner && (
+          <div className="book-actions">
+            <Link
+              to={`/books/${book.id}/edit`}
+              className="edit-btn"
+            >
+              Edit Book
+            </Link>
 
-        <div className="book-actions">
-          <Link
-            to={`/books/${book.id}/edit`}
-            className="edit-btn"
-          >
-            Edit Book
-          </Link>
+            <button
+              type="button"
+              className="delete-btn"
+              onClick={handleDelete}
+            >
+              Delete Book
+            </button>
+          </div>
+        )}
+        {!isOwner && is_available && (
+          <div className="book-actions">
+            <button
+              type="button"
+              className="buy-btn"
+              onClick={handleBuy}
+              disabled={buying}
+            >{buying ? "Processing..." : `Buy book(NPR ${book.price})`}
+            </button>
 
-          <button
-            type="button"
-            className="delete-btn"
-            onClick={handleDelete}
-          >
-            Delete Book
-          </button>
-        </div>
 
+          </div>
+        )}
       </div>
     </div>
   );
