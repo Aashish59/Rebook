@@ -67,27 +67,68 @@ def create_book(
   db.refresh(new_book) # Reloads the object with the newly generated DB ID
   return new_book
 
-@router.post("/{book_id}/buy",response_model=BookOut)
+@router.post("/{book_id}/buy",response_model=OrderOut)
 def buy_book(
   book_id:int,
+  checkout: CheckOutCreate,
   db:Session=Depends(get_db),
   current_user:User=Depends(get_current_user)
 
 ):
-  book= db.query(Book).filter(Book.id==book_id).first()
-  if not book:
-    raise HTTPException(status_code=404, detail="Book not found")
+  try:
+    book= db.query(Book).filter(Book.id==book_id).with_for_update().first()
+    if not book:
+      raise HTTPException(status_code=404, detail="Book not found")
     
-  if not book.is_available:
-    raise HTTPException(status_code=400, detail="Book is already sold")
+    if not book.is_available:
+      raise HTTPException(status_code=400, detail="Book is already sold")
       
-  if book.seller_id==current_user.id:
-    raise HTTPException(status_code=400, detail="You cannot buy your own book")
-  book.is_available=False
-  book.buyer_id= current_user.id
-  db.commit()
-  db.refresh(book)
-  return book
+    if book.seller_id==current_user.id:
+      raise HTTPException(status_code=400, detail="You cannot buy your own book") 
+    #First process
+    book.is_available=False
+    book.buyer_id= current_user.id
+
+    #second process
+    new_order = Order(
+    book_id=book.id,
+    buyer_id=current_user.id,
+    seller_id=book.seller_id,
+    amount=book.price + 100,
+    shipping_address=checkout.shipping_address,
+    phone_number=checkout.phone_number,
+    payment_method=checkout.payment_method,
+    status="Confirmed"
+    )
+  
+    db.add(new_order)
+    db.refresh(book)
+    return book
+
+  except HTTPException:
+    db.rollback()
+    raise
+  except Exception:
+    db.rollback()
+    raise HTTPException(status_code=500, detail="Transaction failed")
+
+
+
+        
+
+@router.get("/my-listings",response_model=list[BookOut])
+def get_my_listing(
+  db:Session = Depends(get_db),
+  current_user: User=Depends(get_current_user)
+):
+  return db.query(Book).filter(Book.seller_id == current_user.id).all()
+
+@router.get("/my-purchases",response_model=list[BookOut])
+def get_my_listing(
+  db:Session = Depends(get_db),
+  current_user: User=Depends(get_current_user)
+):
+  return db.query(Book).filter(Book.buyer_id == current_user.id).all()
         
 @router.get("/{book_id}",response_model=BookOut)
 def read_book(book_id:int,db:Session=Depends(get_db)):
