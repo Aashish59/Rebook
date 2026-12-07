@@ -15,6 +15,7 @@ import EditBook from './components/Editbook'
 // Authentication imports
 import Login from './components/Login'
 import Register from './components/Register'
+import Profile from './components/Profile'
 import { AuthProvider, useAuth } from './context/AuthContext'
 
 
@@ -32,6 +33,7 @@ function AuthNav() {
           <button type="button" onClick={logoutUser}>
             Log Out
           </button>
+          <Link to="/profile">My profile</Link>
         </>
       ) : (
         <>
@@ -61,7 +63,7 @@ function App() {
               <Route path={"/books"} element={<Booklist />}></Route>
               <Route path={"/"} element={<Booklist />}></Route>
               <Route path={"/book/:id"} element={<BookDetail />}></Route>
-
+              <Route path={"/profile"} element={<Profile />}></Route>
               <Route path={"/books/create"} element={<CreateBook />}></Route>
               <Route path={"/books/:book_id/edit"} element={<EditBook />}></Route>
 

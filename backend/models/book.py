@@ -53,7 +53,18 @@ class Book(Base):
     
   )
 
-
+class Order(Base):
+  __tablename__="orders"
+  id = Column(Integer, primary_key=True, index=True)
+  book_id = Column(Integer, ForeignKey("books.id"), nullable=False)
+  buyer_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+  seller_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+  total_amount = Column(Float, nullable=False)
+  shipping_address = Column(String, nullable=False)
+  phone_number = Column(String, nullable=False)
+  payment_method = Column(String, default="Cash on Delivery")
+  status = Column(String, default="Confirmed")
+  created_at = Column(DateTime, default=datetime.utcnow)
 
 
 
