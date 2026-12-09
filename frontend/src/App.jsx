@@ -17,6 +17,8 @@ import Login from './components/Login'
 import Register from './components/Register'
 import Profile from './components/Profile'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import Checkout from './components/Checkout'
+
 
 
 // Navigation component
@@ -66,6 +68,7 @@ function App() {
               <Route path={"/profile"} element={<Profile />}></Route>
               <Route path={"/books/create"} element={<CreateBook />}></Route>
               <Route path={"/books/:book_id/edit"} element={<EditBook />}></Route>
+              <Route path={"/books/:id/checkout"} element={<Checkout />}></Route>
 
               {/* Authentication routes */}
               <Route path={"/login"} element={<Login />}></Route>

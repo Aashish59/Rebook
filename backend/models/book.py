@@ -1,4 +1,5 @@
-from sqlalchemy import Column,Integer, String,JSON,Boolean,Text, ForeignKey
+from datetime import datetime
+from sqlalchemy import Column,Integer, String,JSON,Boolean,Text, ForeignKey, DateTime
 from sqlalchemy.orm import relationship
 
 from db.database import Base
@@ -36,7 +37,7 @@ class Book(Base):
   image_URL=Column(String)
   is_available=Column(Boolean, default=True)
 
-  seller_id = Column(Integer, ForeignKey("users.id"),nullable=False)# Users with a small u cause we using sql and the dont understand the class but the table. Foreign key:storing primary key of user table
+  seller_id = Column(Integer, ForeignKey("users.id"),nullable=False)# Users with a small u cause we are using sql and they dont understand the class but the table. Foreign key:storing primary key of user table
   buyer_id = Column(Integer, ForeignKey("users.id"), nullable=True) 
 
   seller= relationship(
@@ -56,10 +57,10 @@ class Book(Base):
 class Order(Base):
   __tablename__="orders"
   id = Column(Integer, primary_key=True, index=True)
-  book_id = Column(Integer, ForeignKey("books.id"), nullable=False)
+  book_id = Column(Integer, ForeignKey("Books.id"), nullable=False)
   buyer_id = Column(Integer, ForeignKey("users.id"), nullable=False)
   seller_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-  total_amount = Column(Float, nullable=False)
+  total_amount = Column(Integer, nullable=False)
   shipping_address = Column(String, nullable=False)
   phone_number = Column(String, nullable=False)
   payment_method = Column(String, default="Cash on Delivery")
