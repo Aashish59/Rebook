@@ -1,13 +1,21 @@
 import uuid
+import hashlib
+import base64
+import json
+import requests
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Cookie, Response
 from sqlalchemy.orm import Session
 from db.database import SessionLocal,get_db
 from auth import hash_password,verify_password,create_access_token, get_current_user
-from models.book import Book,User
+from models.book import Book,User,Order
 from schemas.book import (
     CreateBook, UpdateBook, BookOut
   )
+
+from schemas.orders import(
+  OrderOut, CheckoutCreate,SellerOrderOut
+)
 from schemas.user import (
     Token, UserOut, CreateUser
   )
@@ -53,7 +61,6 @@ def login(credentials: dict,db:Session= Depends(get_db)):
 
 
 
-
 @router.post("/create",response_model=BookOut)
 def create_book(
     book_data:CreateBook,
@@ -67,10 +74,13 @@ def create_book(
   db.refresh(new_book) # Reloads the object with the newly generated DB ID
   return new_book
 
+
+
+
 @router.post("/{book_id}/buy",response_model=OrderOut)
 def buy_book(
   book_id:int,
-  checkout: CheckOutCreate,
+  checkout: CheckoutCreate,
   db:Session=Depends(get_db),
   current_user:User=Depends(get_current_user)
 
@@ -94,7 +104,7 @@ def buy_book(
     book_id=book.id,
     buyer_id=current_user.id,
     seller_id=book.seller_id,
-    amount=book.price + 100,
+    total_amount=book.price + 100,
     shipping_address=checkout.shipping_address,
     phone_number=checkout.phone_number,
     payment_method=checkout.payment_method,
@@ -102,8 +112,9 @@ def buy_book(
     )
   
     db.add(new_order)
-    db.refresh(book)
-    return book
+    db.commit()
+    db.refresh(new_order)
+    return new_order
 
   except HTTPException:
     db.rollback()
@@ -129,6 +140,50 @@ def get_my_listing(
   current_user: User=Depends(get_current_user)
 ):
   return db.query(Book).filter(Book.buyer_id == current_user.id).all()
+
+
+
+@router.get("/seller-orders", response_model=list[SellerOrderOut])
+def get_seller_orders(
+  db:Session= Depends(get_db),
+  current_user: User= Depends(get_current_user)
+)
+  results=(
+      db.query(Order, book.title, User.user_name)
+      .join(Book, Order.book_id == Book.id)
+      .join(User, Order.buyer_id == User.id).filter(
+        Order.seller_id == current_user.id,
+        Order.status == "Confirmed"
+      )
+      .order_by(Order.created_at.desc())
+      .all()
+  )
+#Because the query asked SQLAlchemy for three separate things (db.query(Order, Book.title, User.user_name)), SQLAlchemy doesn't return clean objects. Instead, results comes back as a list of tuples (grouped items), like this: results = [
+    #(<Order object(<Order id=1, phone="9841...", address="Baneshwor">)>, "The Alchemist", "Sita Sharma"),
+    #(<Order object>, "Atomic Habits", "Ram Thapa")
+#]FastAPI's SellerOrderOut schema expects one flat dictionary per order containing all fields together, so we loop through results to merge those three pieces into one dictionary.
+
+  seller_orders = []#This is just an empty container where we will collect each finished order dictionary one by one.
+
+#Unpack each tuple in the loop. On each turn of the loop, Python grabs one tuple from results and splits its three items into three readable variables:
+#order → the <Order object> (which holds .id, .phone_number, .shipping_address, etc.)
+#book_title → "The Alchemist"
+#buyer_name → "Sita Sharma"
+  for order, book_title, buyer_name in results:
+    seller_orders.append({
+      "id": order.id,
+      "book_id": order.book_id,
+      "book_title": book_title,
+      "buyer_name": buyer_name,
+      "phone_number": order.phone_number,
+      "shipping_address": order.shipping_address,
+      "total_amount": order.total_amount,
+      "payment_method": order.payment_method,
+      "status": order.status,
+      "created_at": order.created_at,
+    })
+  return seller_orders
+
         
 @router.get("/{book_id}",response_model=BookOut)
 def read_book(book_id:int,db:Session=Depends(get_db)):
@@ -185,5 +240,3 @@ def patch_book(
   return book
 
 
-
-    

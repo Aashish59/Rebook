@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 class CheckoutCreate(BaseModel):
     shipping_address: str
@@ -10,6 +10,7 @@ class OrderOut(BaseModel):
   model_config = ConfigDict(
     extra="forbid",
     str_strip_whitespace=True
+  
   )
   id: int
   book_id: int
@@ -22,3 +23,21 @@ class OrderOut(BaseModel):
   status: str
   created_at: datetime
 
+class SellerOrderOut(BaseModel):
+  model_config = ConfigDict(
+    extra="forbid",
+    str_strip_whitespace=True
+  
+  )
+  id: int
+  book_id: int
+  buyer_id: int
+  total_amount: float
+  shipping_address: str
+  phone_number: str
+  payment_method: str
+  status: str
+  created_at: datetime
+
+
+  

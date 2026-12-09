@@ -16,8 +16,12 @@ class UserOut(BaseModel):
   email: EmailStr
  
 class Token(BaseModel):
-    access_token: str
-    token_type: str
-    user: UserOut
+  model_config = ConfigDict(
+    extra="forbid",
+    str_strip_whitespace=True
+  )
+  access_token: str
+  token_type: str
+  user: UserOut
 
 

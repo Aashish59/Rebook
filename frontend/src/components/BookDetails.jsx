@@ -33,25 +33,12 @@ function BookDetail() {
   async function handleBuy() {
     if (!user) {
       navigate("/login")
-      return
+      return;
     }
 
-    const confirmed = window.confirm(`Confirm the purchase of {book.title} for NPR{book.price}`)
-    if (!confirmed) return;
+    navigate(`/books/${book.id}/checkout`);
 
-    setbuying(true);
 
-    try {
-      const response = await axios.post(`${API_BASE_URL}/books/${id}/buy`)
-      navigate("/books")
-      alert("Book purchased successfully")
-    } catch (err) {
-      console.error("Failed to buy book:", err)
-      const message = err.response?.data?.detail || "Could not complete purchase";
-      alert(message)
-    } finally {
-      setbuying(false)
-    }
 
   }
   async function handleDelete() {
