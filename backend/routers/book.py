@@ -147,13 +147,14 @@ def get_my_listing(
 def get_seller_orders(
   db:Session= Depends(get_db),
   current_user: User= Depends(get_current_user)
-)
+):
   results=(
-      db.query(Order, book.title, User.user_name)
+      db.query(Order, Book.title, User.user_name)
       .join(Book, Order.book_id == Book.id)
       .join(User, Order.buyer_id == User.id).filter(
         Order.seller_id == current_user.id,
-        Order.status == "Confirmed"
+        Order.status.in_(["Confirmed","Delivered"])#When we write ==: SQLAlchemy generates WHERE orders.status = ?. SQL's = operator can only compare against one value, so passing a list crashes SQLite. • When we write .in_(["Confirmed", "Delivered"]): SQLAlchemy generates WHERE orders.status IN ('Confirmed', 'Delivered'), returning rows where status is either "Confirmed" or "Delivered" (while hiding "Pending" rows).
+
       )
       .order_by(Order.created_at.desc())
       .all()
@@ -183,6 +184,27 @@ def get_seller_orders(
       "created_at": order.created_at,
     })
   return seller_orders
+
+@router.post("/orders/{order_id}/deliver")
+def mark_order_delivered(
+  order_id:int,
+  db:Session=Depends(get_db),
+  current_user:User=Depends(get_current_user)
+):
+  order=db.query(Order).filter(Order.id==order_id).first()
+  if not order:
+    raise HTTPException(status_code=404, detail="Order not found")
+
+  if order.seller_id != current_user.id:
+    raise HTTPException(status_code=403, detail="Only the seller can mark this as delivered")
+
+  if order.status=="Delivered":
+    raise HTTPException(status_code=400, detail="Order is already marked as delivered")
+
+  order.status="Delivered"
+  db.commit()
+  db.refresh(order)
+  return order
 
         
 @router.get("/{book_id}",response_model=BookOut)

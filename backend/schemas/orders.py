@@ -29,9 +29,10 @@ class SellerOrderOut(BaseModel):
     str_strip_whitespace=True
   
   )
-  id: int
+  id: int      
   book_id: int
-  buyer_id: int
+  book_title:str
+  buyer_name:str
   total_amount: float
   shipping_address: str
   phone_number: str
