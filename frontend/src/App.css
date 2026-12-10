@@ -1416,3 +1416,57 @@ textarea:focus-visible {
   font-weight: 800;
   color: var(--primary-dark);
 }
+
+/* =========================================
+   SELLER DELIVERY ORDERS
+========================================= */
+
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.order-card {
+  padding: 24px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.order-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.order-card-header h3 {
+  font-family: "Playfair Display", Georgia, serif;
+  color: var(--primary);
+  font-size: 1.35rem;
+}
+
+.order-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.order-delivery-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  font-size: 0.95rem;
+}
+
+.order-delivery-details a {
+  color: var(--primary-light);
+  font-weight: 700;
+  text-decoration: underline;
+}
