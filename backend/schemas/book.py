@@ -1,10 +1,11 @@
 from typing import Optional, Literal
 from pydantic import BaseModel,Field,field_validator,ConfigDict,HttpUrl,EmailStr
+from fastapi import UploadFile
 
 
 class CreateBook(BaseModel):
     model_config = ConfigDict(
-        extra="forbid",
+        extra="ignore",
         str_strip_whitespace=True
     )
     title: str = Field(min_length=1)
@@ -15,7 +16,7 @@ class CreateBook(BaseModel):
         "Like New", "Good", "Fair", "Worn"
     ]
     description: Optional[str] = None
-    image_URL: HttpUrl | None = None
+    image_URL: Optional[str] = None
     is_available: bool = True
 
 
@@ -28,7 +29,7 @@ class BookOut(CreateBook):
 
 class UpdateBook(BaseModel):
     model_config = ConfigDict(
-        extra="forbid",
+        extra="ignore",
         str_strip_whitespace=True
     )
     title: Optional[str] = None
@@ -39,7 +40,7 @@ class UpdateBook(BaseModel):
         Literal["Like New", "Good", "Fair", "Worn"]
     ] = None
     description: Optional[str] = None
-    image_URL: HttpUrl | None = None
+    image_URL: Optional[str] = None
     is_available: Optional[bool] = None
 
   
