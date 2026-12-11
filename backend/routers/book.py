@@ -1,10 +1,13 @@
 import uuid
+import os
+import shutil
+from core.config import settings
 import hashlib
 import base64
 import json
 import requests
-from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Cookie, Response
+from typing import Optional, Annotated
+from fastapi import APIRouter, Depends, HTTPException, Cookie, Response, Form, Request, UploadFile, File
 from sqlalchemy.orm import Session
 from db.database import SessionLocal,get_db
 from auth import hash_password,verify_password,create_access_token, get_current_user
@@ -29,10 +32,31 @@ auth_router = APIRouter(
     tags=["auth"]
 )
 
+
+CreateBookForm = Annotated[CreateBook, Form()] #Raw JSON cannot hold binary image files. So in React, you used new FormData(), which switches the request format to multipart/form-data—sending the text fields and the image file side by side in separate form compartments. #• Without Form(): FastAPI still looks for a JSON body, doesn't find one, and rejects the request with a 422 Unprocessable Entity ("Field required") error.• With Form() (Annotated[CreateBook, Form()]): You tell FastAPI: "Don't look for JSON—read the text fields from the incoming multipart/form-data instead and validate them with CreateBook."
+UpdateBookForm = Annotated[ UpdateBook, Form()]
+
 def get_session_id(session_id:Optional[str] = Cookie(None)):
     if not session_id:
       session_id = str(uuid.uuid4())
     return session_id
+
+ALLOWED_IMAGE_TYPES= {"image/jpeg", "image/png", "image/webp", "image/jpg"}
+
+def save_upload_image(image: UploadFile, request: Request) -> str:
+    if image.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid file type. Only JPG, PNG, and WEBP images are allowed."
+    )
+    ext = os.path.splitext(image.filename)[1].lower()
+    unique_filename = f"{uuid.uuid4()}{ext}"#Combines a fresh random UUID with the extension to create a safe, unique filename like "a3f8c210-91b4-4d2e-8a11-7c9d12345678.png".
+    file_path = os.path.join(settings.UPLOAD_DIR, unique_filename)
+    with open(file_path,"wb")as buffer: #open(file_path, "wb"): Opens a new empty file on disk in Write Binary ("wb") mode (since images are binary bytes, not plain text). The with block guarantees the file closes cleanly when done.
+      shutil.copyfileobj(image.file,buffer)##When a user selects a photo in React and hits submit, FastAPI receives the raw photo in a temporary holding area (image.file), which vanishes as soon as the request ends. To keep it permanently.
+
+    base_url = str(request.base_url).rstrip("/")#request.base_url is a built-in FastAPI/Starlette property that automatically reads the scheme (http/https), host, and port from the incoming HTTP request—without you needing to hardcode http://localhost:8000 anywhere in your Python code.
+    return f"{base_url}/uploads/{unique_filename}"
 
 @auth_router.post("/register",response_model=UserOut)
 def register(user: CreateUser,db:Session= Depends(get_db)):
@@ -63,12 +87,22 @@ def login(credentials: dict,db:Session= Depends(get_db)):
 
 @router.post("/create",response_model=BookOut)
 def create_book(
-    book_data:CreateBook,
+    book_data:CreateBookForm,
+    request:Request,
     db:Session=Depends(get_db),
+    image: Optional[UploadFile] = File(None),
     current_user:User= Depends(get_current_user)
 ):
-  book_data=book_data.model_dump(mode="json")
-  new_book = Book(**book_data, seller_id=current_user.id)
+  data = book_data.model_dump()
+  if image and image.filename:
+    data["image_URL"] = save_upload_image(image, request)
+    
+  elif not data.get("image_URL"):
+        raise HTTPException(status_code=400, detail="Please provide an image file or an image URL.")
+  
+
+  
+  new_book = Book(**data, seller_id=current_user.id)
   db.add(new_book)
   db.commit()
   db.refresh(new_book) # Reloads the object with the newly generated DB ID
@@ -239,8 +273,11 @@ def Delete_book(
 
 @router.patch("/{book_id}", response_model=BookOut)
 def patch_book(
-  book_id:int,book_data:UpdateBook,
+  book_id:int,
+  book_data:UpdateBookForm,
+  request:Request,
   db:Session=Depends(get_db),
+  image: Optional[UploadFile] = File(None),
   current_user:User= Depends(get_current_user)):
 
   book=db.query(Book).filter(Book.id==book_id).first()
@@ -251,10 +288,21 @@ def patch_book(
   if book.seller_id!=current_user.id:
     raise HTTPException(status_code=400, detail="You can only update your own book")
   
-  update_data=book_data.model_dump(mode="json",exclude_unset=True)
+  update_data=book_data.model_dump(exclude_unset=True)
 
   for key,value in update_data.items():
     setattr(book,key,value)
+
+  if image and image.filename:
+    old_image_url=book.image_url
+    book.image_URL = save_upload_image(image, request)
+
+    if old_image_url and "/uploads/" in old_image_url:
+      old_filename = old_image_url.split("/uploads/")[-1]#Extracts just the filename from the full URL: .split("/uploads/") splits "http://localhost:8000/uploads/abc-123.jpg" into ["http://localhost:8000", "abc-123.jpg"], and [-1] grabs the last piece ("abc-123.jpg")
+      old_file_path = os.path.join(settings.UPLOAD_DIR, old_filename)#• Combines your upload folder ("uploads") with "abc-123.jpg" to get "uploads/abc-123.jpg".
+
+      if os.path.exists(old_file_path):
+        os.remove(old_file_path)
 
   db.commit()
   db.refresh(book)

@@ -1,8 +1,12 @@
+import os
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from core.config import settings
 from routers import book
 from db.database import create_tables
+
+
 
 create_tables()
 
@@ -13,6 +17,10 @@ app = FastAPI(
   docs_url="/docs",
   redoc_url="/redoc"
   )
+
+os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+## Makes files in ./uploads accessible via http://localhost:8000/uploads/<filename>
+app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
 # Allow certain url to access the backend
 app.add_middleware(

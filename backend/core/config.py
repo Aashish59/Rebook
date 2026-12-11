@@ -6,10 +6,12 @@ class Settings(BaseSettings):
   API_PREFIX: str= "/api"
   DEBUG: bool = False
 
+  UPLOAD_DIR: str
 
   DATABASE_URL:str
 
   ALLOWED_ORIGINS: str=""
+
 
   @field_validator("ALLOWED_ORIGINS")
   def parse_allowed_origins(cls, v:str) -> List[str]:
@@ -18,7 +20,7 @@ class Settings(BaseSettings):
   class Config:
     env_file=".env"
     env_file_encoding="utf-8"
-    case_sensitve = True
+    case_sensitive = True
 
 settings=Settings()
 

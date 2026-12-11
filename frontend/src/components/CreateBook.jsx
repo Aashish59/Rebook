@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useRef } from "react"; //useRef hook to grab the <input type="file" /> element and wipe out its .value = "" the moment the user types into the URL box.
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../util";
 
 function CreateBook() {
   const navigate = useNavigate(); // Used to redirect after saving
+  const fileInputRef = useRef(null);
 
   // 1. Store form inputs in React state
   const [formData, setFormData] = useState({
@@ -19,6 +20,9 @@ function CreateBook() {
 
   });
 
+  const [imageFile, setImageFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
 
@@ -30,20 +34,50 @@ function CreateBook() {
       [name]: type === "checkbox" ? checked : value,
     })
     );
+    if (name === "image_URL") {
+      setImageFile(null);
+      setPreviewUrl(value.trim() ? value : null);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+
+
+    }
+  }
+
+  function handleFileChange(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setImageFile(file);
+    setPreviewUrl(URL.createObjectURL(file));//URL.createObjectURL(file): A built-in browser function that creates a temporary local URL pointing directly to the photo in your computer's memory so React's <img> tag can display it instantly without uploading it yet.
+    // Clear the URL box so there's no confusion about which image will be used
+    setFormData((prev) => ({ ...prev, image_URL: "" }));
+
   }
 
   async function handleSubmit(e) {
-    e.preventDefault(true);
+    e.preventDefault();
     setError(null);
-    setSubmitting(true)
+
+    if (!imageFile && !formData.image_URL.trim()) {
+      setError("Please select a book cover photo.");
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
       //Converting price from string to number
-      const payload = {
-        ...formData,
-        price: Number(formData.price),
-      };
+      const payload = new FormData();
+      Object.entries(formData).forEach(([key, value]) => {//• Object.entries(formData).forEach(...): Automatically loops through every key-value pair in your formData state (["title", "..."], ["author", "..."], etc.) and calls payload.append(key, value) so you don't have to write 7 separate .append() lines.
+        payload.append(key, key === "price" ? Number(value) : value);
+      })
 
+      if (imageFile) {
+        payload.append("image", imageFile);
+      }
       await axios.post(`${API_BASE_URL}/books/create`, payload)
       navigate("/books")
     }
@@ -54,6 +88,8 @@ function CreateBook() {
       setSubmitting(false);
     }
   }
+
+
   return (<div className="form-container">
     <Link to="/books" className="back-link">
       ← Back to all books
@@ -128,17 +164,36 @@ function CreateBook() {
           />
         </div>
         <div className="form-group">
-          <label htmlFor="image_URL">Cover Image URL</label>
+          <label htmlFor="image">Cover Image</label>
           <input
-            id="image_URL"
-            name="image_URL"
-            type="url"
-            required
-            value={formData.image_URL}
-            onChange={handleChange}
+            ref={fileInputRef}
+            id="image"
+            name="image"
+            type="file"
+            accept="image/png, image/jpeg, image/webp"
+            onChange={handleFileChange}
             placeholder="Enter image URL"
           />
         </div>
+        <div className="form-group">
+          <label htmlFor="image_URL">Or Paste Image URL</label>
+          <input
+
+            id="image_URL"
+            name="image_URL"
+            type="url"
+            value={formData.image_URL}
+            onChange={handleChange}
+            placeholder="https://example.com"
+          />
+        </div>
+
+        {previewUrl && (
+          <div className="image-preview-box">
+            <p>Cover Preview:</p>
+            <img src={previewUrl} alt="Book cover preview" />
+          </div>
+        )}
 
         <div className="form-group">
           <label htmlFor="condition">Condition *</label>
