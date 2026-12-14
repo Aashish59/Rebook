@@ -294,7 +294,7 @@ def patch_book(
     setattr(book,key,value)
 
   if image and image.filename:
-    old_image_url=book.image_url
+    old_image_url=book.image_URL
     book.image_URL = save_upload_image(image, request)
 
     if old_image_url and "/uploads/" in old_image_url:

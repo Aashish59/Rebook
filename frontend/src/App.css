@@ -1470,3 +1470,43 @@ textarea:focus-visible {
   font-weight: 700;
   text-decoration: underline;
 }
+
+/* =========================================
+   CREATE / EDIT BOOK FORM PAGE
+========================================= */
+
+.form-page {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.form-page h1 {
+  font-family: "Playfair Display", Georgia, serif;
+  color: var(--primary);
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  margin-bottom: 22px;
+}
+
+.checkout-form input[type="file"] {
+  padding: 10px 12px;
+  background: var(--surface-soft);
+  border: 1px dashed #b9c7bc;
+  cursor: pointer;
+}
+
+.image-preview-box p {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.image-preview-box img {
+  width: 140px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
