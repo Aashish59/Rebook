@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link, useParams } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../util";
 
 function EditBook() {
   const navigate = useNavigate(); // Used to redirect after saving
+  const fileInputRef = useRef(null);
 
   // 1. Store form inputs in React state
   const [formData, setFormData] = useState({
@@ -18,6 +19,8 @@ function EditBook() {
     image_URL: "",
 
   });
+  const [imageFile, setImageFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
 
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
@@ -39,9 +42,10 @@ function EditBook() {
           is_available: book.is_available,
           condition: book.condition,
           genre: book.genre ?? "",
-          image_URL: book.image_URL ?? "",
+          image_URL: book.image_URL && !book.image_URL.includes("/uploads") ? book.image_URL : "",
 
-        })
+        });
+        setPreviewUrl(book.image_URL || null);
 
       } catch (err) {
         console.error("Failed to fetch book details:", err);
@@ -61,11 +65,21 @@ function EditBook() {
 
     try {
       //Converting price from string to number
-      const payload = {
-        ...formData,
-        price: Number(formData.price),
-        image_URL: formData.image_URL.trim() || null,
-      };
+      const payload = new FormData();
+
+      Object.entries(formData).forEach(([key, value]) => {
+        if (key == "image_URL" && !value.trim()) return;
+        payload.append(key, key == "price" ? Number(value) : value)
+
+      });
+
+      if (imageFile) {
+        payload.append("image", imageFile)
+      }
+
+
+
+
 
       await axios.patch(`${API_BASE_URL}/books/${book_id}`, payload)
       navigate(`/book/${book_id}`)
@@ -77,11 +91,17 @@ function EditBook() {
       setSubmitting(false);
     }
   }
+  function handleFileChange(e) {
+    const file = e.target.files[0];
+    if (!file) return;
 
+    setImageFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+    setFormData((prev) => ({ ...prev, image_URL: "" }));
+  }
 
 
   //Whenever a user types a letter or clicks a checkbox, React automatically passes an event object (e) into handleChange.Name:attribute, value: Expmple(Aashish), type:data type, and checbox: True or False
-
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({ //Need to research more about prev
@@ -89,6 +109,16 @@ function EditBook() {
       [name]: type === "checkbox" ? checked : value,
     })
     );
+
+    if (name == "image_URL") {
+      setImageFile(null);
+      setPreviewUrl(value.trim() ? value : null);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+
   }
   if (loading) {
     return <p>Loading book details...</p>;
@@ -167,6 +197,18 @@ function EditBook() {
             placeholder="Edition, or notes about the book..."
           />
         </div>
+
+        <div className="form-group">
+          <label htmlFor="image">Replace Cover photo</label>
+          <input
+            ref={fileInputRef}
+            id="image"
+            name="image"
+            type="file"
+            accept="image/png, image/jpeg, image/webp"
+            onChange={handleFileChange}
+          />
+        </div>
         <div className="form-group">
           <label htmlFor="image_URL">Cover Image URL</label>
           <input
@@ -178,6 +220,12 @@ function EditBook() {
             placeholder="Enter image URL"
           />
         </div>
+        {previewUrl && (
+          <div className="image-preview-box">
+            <p>Cover Preview:</p>
+            <img src={previewUrl} alt="Book cover preview" />
+          </div>
+        )}
 
         <div className="form-group">
           <label htmlFor="condition">Condition *</label>
