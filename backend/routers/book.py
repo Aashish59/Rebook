@@ -1,19 +1,21 @@
 import uuid
+import math
 import os
 import shutil
+from difflib import SequenceMatcher
 from core.config import settings
 import hashlib
 import base64
 import json
 import requests
 from typing import Optional, Annotated
-from fastapi import APIRouter, Depends, HTTPException, Cookie, Response, Form, Request, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Cookie, Response, Form, Request, UploadFile, File, Query
 from sqlalchemy.orm import Session
 from db.database import SessionLocal,get_db
 from auth import hash_password,verify_password,create_access_token, get_current_user
 from models.book import Book,User,Order
 from schemas.book import (
-    CreateBook, UpdateBook, BookOut
+    CreateBook, UpdateBook, BookOut, PaginatedBooksOut
   )
 
 from schemas.orders import(
@@ -42,6 +44,21 @@ def get_session_id(session_id:Optional[str] = Cookie(None)):
     return session_id
 
 ALLOWED_IMAGE_TYPES= {"image/jpeg", "image/png", "image/webp", "image/jpg"}
+
+def fuzzy_score(query:str, text:str) -> float: #To know the simialirty score bewtween the provided query and database (text)
+  if not text:
+    return 0.0
+
+  query= query.lower().strip()
+  text = text.lower()
+
+  if query in text:
+    return 1.0
+
+  best=SequenceMatcher(None, query, text).ratio()
+  for word in text.split():
+    best = max(best, SequenceMatcher(None, query, word).ratio())
+  return best
 
 def save_upload_image(image: UploadFile, request: Request) -> str:
     if image.content_type not in ALLOWED_IMAGE_TYPES:
@@ -248,10 +265,66 @@ def read_book(book_id:int,db:Session=Depends(get_db)):
     raise HTTPException(status_code=404, detail="Book not found")
   return book
 
-@router.get("/",response_model=list[BookOut])
-def get_all_books(db:Session=Depends(get_db)):
-  books=db.query(Book).all()
-  return books
+@router.get("/",response_model=PaginatedBooksOut)
+def get_all_books(
+  q:Optional[str]=Query(None, description="Fuzzy search query"),#Query: Reading Search query for the browser, fastapi package
+  condition:Optional[str]= Query(None),
+  max_price:Optional[int]=Query(None, ge=1),
+  only_available:bool = Query(False),
+  page:int = Query(1,ge=1),
+  limit:int = Query(8,ge=1, le=50),
+  db:Session=Depends(get_db)):
+
+  query= db.query(Book)
+
+  if condition and condition != "All":
+    query = query.filter(Book.condition == condition)
+
+  if max_price is not None:
+    query = query.filter(Book.price <= max_price)
+  
+  if only_available:
+    query=query.filter(Book.available <= True)
+
+  books = query.all()
+
+  if q and q.strip():#q:provided query and .strip: checks that the user didn't just type spaces (like "   "). In Python, "   " counts as True, which would waste time running fuzzy search against empty spaces and match random words. q.strip() turns "   " into "" (False), skipping fuzzy search cleanly.
+
+    scored_books=[]
+    for book in books:
+      title_score = fuzzy_score(q, book.title)
+      author_score= fuzzy_score(q, book.author)
+      genre_score= fuzzy_score(q, book.genre or "")
+
+      best_score=max(title_score, author_score * 0.95, genre_score * 0.9)
+
+      if best_score >= 0.55:
+        scored_books.append((best_score, book))
+    
+    scored_books.sort(key=lambda item:item[0], reverse =True)#When you sort a list of pairs like [(0.62, BookA), (1.00, BookB)], Python asks: "Which part of each pair should I sort by?" Instead of writing a full helper function, you hand .sort() a one-line lambda.#• lambda item: means "take one pair from the list and call it item" (for example, (1.00, BookB))• item[0] means "return the first thing inside that pair" (1.00, the score).
+    #Saves from writing a whole helper function i.e def get_score(item): 
+    #return item[0]
+    #scored_books.sort(key=get_score, reverse=True)
+    books=[book for _, book in scored_books]#for _, book in scored_books: Loops through each pair in scored_books and splits it into two variables—the score (named _ because we ignore it) and the book.
+
+  else:
+
+    books.sort(key=lambda b: b.id, reverse=True)#books.sort(key=lambda b: b.id, reverse=True) sorts your list of books in descending order by their database ID so the newest books appear first.
+
+  total= len(books)
+  total_pages = max(1, math.ceil(total/limit))
+  start= (page - 1) * limit
+  end = start + limit
+  paginated_items = books[start:end]
+
+  return{
+    "items": paginated_items,
+    "total": total,
+    "page": page,
+    "limit": limit,
+    "total_pages": total_pages,
+  }
+
 
 
 

@@ -1510,3 +1510,109 @@ textarea:focus-visible {
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
 }
+
+/* =========================================
+   MARK AS DELIVERED & ORDER STATUS BADGES
+========================================= */
+
+.deliver-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 9px 18px;
+
+  color: #ffffff;
+  background: var(--primary-light);
+  border: none;
+  border-radius: 10px;
+
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.deliver-btn:hover {
+  background: var(--primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(31, 61, 43, 0.18);
+}
+
+.deliver-btn:active {
+  transform: translateY(0);
+}
+
+.badge-pending {
+  color: #8a5a10;
+  background: rgba(216, 173, 103, 0.22);
+  border: 1px solid rgba(216, 173, 103, 0.45);
+}
+
+.badge-delivered {
+  color: var(--success);
+  background: rgba(24, 117, 78, 0.14);
+  border: 1px solid rgba(24, 117, 78, 0.3);
+}
+
+/* =========================================
+   CHOOSE FILE INPUT & COVER PREVIEW
+========================================= */
+
+.form-group input[type="file"] {
+  width: 100%;
+  padding: 10px 12px;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border: 1.5px dashed #b9c7bc;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.form-group input[type="file"]:hover {
+  border-color: var(--primary-light);
+  background: #f2f6f3;
+}
+
+/* Styles the native "Choose File" button inside the input */
+.form-group input[type="file"]::file-selector-button {
+  margin-right: 14px;
+  padding: 8px 16px;
+
+  color: #ffffff;
+  background: var(--primary-light);
+  border: none;
+  border-radius: 8px;
+
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.form-group input[type="file"]::file-selector-button:hover {
+  background: var(--primary);
+}
+
+.image-preview-box {
+  margin-bottom: 18px;
+}
+
+.image-preview-box p {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.image-preview-box img {
+  width: 140px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}

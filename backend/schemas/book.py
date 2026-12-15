@@ -5,7 +5,7 @@ from fastapi import UploadFile
 
 class CreateBook(BaseModel):
     model_config = ConfigDict(
-        extra="ignore",
+        extra="forbid",
         str_strip_whitespace=True
     )
     title: str = Field(min_length=1)
@@ -29,7 +29,7 @@ class BookOut(CreateBook):
 
 class UpdateBook(BaseModel):
     model_config = ConfigDict(
-        extra="ignore",
+        extra="forbid",
         str_strip_whitespace=True
     )
     title: Optional[str] = None
@@ -42,6 +42,19 @@ class UpdateBook(BaseModel):
     description: Optional[str] = None
     image_URL: Optional[str] = None
     is_available: Optional[bool] = None
+
+
+class PaginatedBooksOut(BaseModel):
+    model_config= ConfigDict(
+        extra="forbid",
+        str_strip_whitespace= True
+    )
+    items: list[BookOut]
+    total: int
+    page:int
+    limit:int
+    total_pages:int
+
 
   
 

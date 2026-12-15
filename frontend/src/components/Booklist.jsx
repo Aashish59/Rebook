@@ -12,9 +12,18 @@ function Booklist() {
   const [loading, setLoading] = useState(true);/* When the page first opens, books is an empty array [] until the backend replies. Adding a loading state prevents the user from seeing a blank list while waiting:*/
   const [searchQuery, setSearchquery] = useState("");
 
-  const [conditionFilter, setConditionFilter] = useState("All")
+
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [conditionFilter, setConditionFilter] = useState("All");
   const [maxPrice, setMaxPrice] = useState("");
-  const [onlyAvailable, setOnlyAvailable] = useState(false)
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalBooks, setTotalBooks] = useState(0);
+  const limit = 8;
+
+
 
 
   function handleListBookClick() {
@@ -25,33 +34,43 @@ function Booklist() {
     }
   }
 
+  // Wait 300ms after user stops typing before querying FastAPI
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() => {
     async function fetchbooks() {
       try {
-        const response = await axios.get(`${API_BASE_URL}/books/`);
-        setBooks(response.data)
-      }
-      catch (error) {
-        console.error("Failed to fetch all books", error)
-      }
-      finally {
+        const params = { page, limit, onlyAvailable: onlyAvailable };
+
+        if (debouncedQuery.trim()) params.q = debouncedQuery.trim();
+        if (conditionFilter !== "All") params.condition = conditionFilter;
+        if (maxPrice !== "") params.max_price = Number(maxPrice);
+        const response = await axios.get(`${API_BASE_URL}/books/`, { params });
+        setBooks(response.data.items);
+        setTotalPages(response.data.total_pages);
+        setTotalBooks(response.data.total);
+      } catch (error) {
+        console.error("Failed to fetch all books", error);
+      } finally {
         setLoading(false);
       }
-
     }
-
-
-
     fetchbooks();
-  }, []);
+  }, [debouncedQuery, conditionFilter, maxPrice, onlyAvailable, page]);
 
   function resetfilters() {
     setSearchquery("");
+    setDebouncedQuery("");
     setConditionFilter("All");
     setMaxPrice("");
-    setOnlyAvailable(false)
-
+    setOnlyAvailable(false);
+    setPage(1);
 
   }
 
@@ -104,7 +123,7 @@ function Booklist() {
         <select
           className="filter-select"
           value={conditionFilter}
-          onChange={(e) => setConditionFilter(e.target.value)}>
+          onChange={(e) => { setConditionFilter(e.target.value); setPage(1); }}>
           <option value="All">All conditions</option>
           <option value="Like New">Like New</option>
           <option value="Good">Good</option>
@@ -118,12 +137,12 @@ function Booklist() {
           min="1"
           placeholder="Max Price(NPR)"
           value={maxPrice}
-          onChange={(e) => setMaxPrice(e.target.value)} />
+          onChange={(e) => { setMaxPrice(e.target.value); setPage(1); }} />
 
         <label className="filter-checkbox">
           <input type="checkbox"
             checked={onlyAvailable}
-            onChange={(e) => setOnlyAvailable(e.target.checked)} /> Available Only
+            onChange={(e) => { setOnlyAvailable(e.target.checked); setPage(1); }} /> Available Only
         </label>
         <button type="button" className="reset-btn" onClick={resetfilters}>Reset</button>
       </div>
@@ -134,17 +153,45 @@ function Booklist() {
       {filteredBooks.length === 0 ? (
         <p>No books found matching {searchQuery}</p>
       ) : (
-        <div className="book-grid">
-          {filteredBooks.map((book) => (
-            <BookCard key={book.id} book={book} />
+        <>
+          <div className="book-grid">
+            {filteredBooks.map((book) => (
+              <BookCard key={book.id} book={book} />
+            )
+            )}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="pagination">
+              <button
+                type="button"
+                className="page-btn"
+                disabled={page === 1}
+                onClick={() => setPage((prev) => prev - 1)}
+              > Previous
+              </button>
+
+              <span className="page-info">
+                Page {page} of {totalPages}
+              </span>
+
+              <button
+                type="button"
+                className="page-btn"
+                disabled={page === totalPages}
+                onClick={() => setPage((prev) => prev + 1)}
+              >
+                Next
+              </button>
+
+            </div>
+
           )
-          )}
-
-        </div>
-
+          }
+        </>
       )}
 
-    </div>
+    </div >
   );
 }
 
